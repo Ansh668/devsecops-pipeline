@@ -17,3 +17,27 @@ DOCKERHUB_USERNAME=anshmogra docker compose up -d
 ```
 * **Web Portal:** `http://localhost:5000` (Administrator: `admin` / `admin123`)
 * **Prometheus Dashboard:** `http://localhost:9090`
+
+---
+
+## How to Reuse This Template on Your Own Machine
+
+Anyone can clone or copy this project and enable automated CI/CD checks on every `git push`:
+
+1. **Clone & Create Your Own GitHub Repository:**
+   ```bash
+   git clone https://github.com
+   cd devsecops-pipeline
+   git remote set-url origin https://github.com/<YOUR_GITHUB_USERNAME>/<YOUR_REPO_NAME>.git
+   ```
+
+2. **Configure Your Docker Hub Credentials:**
+   * Generate a Personal Access Token on [Docker Hub](https://docker.com) (**Account Settings > Security > Personal access tokens**).
+   * In your GitHub repo, go to **Settings > Secrets and variables > Actions** and add a repository secret named `DOCKERHUB_TOKEN`.
+   * Replace `anshmogra` with your Docker Hub username in `.github/workflows/devsecops.yml` and `docker-compose.yml`.
+
+3. **Trigger Automated CI/CD:**
+   ```bash
+   git push -u origin main
+   ```
+   Every subsequent `git push` to `main` will automatically run **Pytest**, build the **multi-stage Docker image**, scan for vulnerabilities with **Trivy**, and publish verified builds to Docker Hub.
