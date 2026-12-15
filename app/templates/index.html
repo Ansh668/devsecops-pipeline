@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard - DevSecOps Portal</title>
+    <style>
+        body {
+            margin: 0; font-family: system-ui, -apple-system, sans-serif;
+            background: #0f172a; color: #f8fafc; padding: 30px 20px; line-height: 1.5;
+        }
+        .wrapper { max-width: 860px; margin: 0 auto; }
+        .header {
+            display: flex; justify-content: space-between; align-items: center;
+            background: #1e293b; border: 1px solid #334155; border-radius: 12px;
+            padding: 18px 24px; margin-bottom: 24px;
+        }
+        .badge { padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; text-transform: uppercase; margin-left: 8px; }
+        .badge-admin { background: rgba(251, 191, 36, 0.2); color: #fbbf24; border: 1px solid #fbbf24; }
+        .badge-user { background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid #38bdf8; }
+        .logout-btn { background: #ef4444; text-decoration: none; color: white; padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 700; }
+        .card {
+            background: #1e293b; border: 1px solid #334155; border-radius: 12px;
+            padding: 24px; margin-bottom: 24px;
+        }
+        .admin-card { border: 1px solid #fbbf24; background: rgba(30, 41, 59, 0.95); }
+        h3 { margin-top: 0; color: #38bdf8; }
+        .admin-card h3 { color: #fbbf24; }
+        label { display: block; font-size: 13px; color: #cbd5e1; margin-bottom: 6px; }
+        textarea {
+            width: 100%; height: 105px; margin-bottom: 12px; font-family: monospace; font-size: 13.5px;
+            background: #0f172a; color: #e2e8f0; border: 1px solid #334155; border-radius: 8px;
+            padding: 12px; box-sizing: border-box;
+        }
+        button {
+            padding: 10px 18px; background: #38bdf8; color: #0f172a; border: none;
+            border-radius: 6px; cursor: pointer; font-weight: 700; font-size: 14px;
+        }
+        button:hover { background: #7dd3fc; }
+        #result { margin-top: 14px; font-weight: 700; font-size: 14px; }
+        pre {
+            background: #020617; color: #f8fafc; padding: 14px; border-radius: 8px;
+            overflow-x: auto; font-size: 13px; margin-top: 14px; border: 1px solid #334155;
+        }
+        .pass { border-left: 5px solid #22c55e; }
+        .fail { border-left: 5px solid #ef4444; }
+        table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 13px; }
+        th, td { border-bottom: 1px solid #334155; padding: 10px; text-align: left; }
+        th { color: #94a3b8; font-weight: 700; background: #0f172a; }
+    </style>
+</head>
+<body>
+<div class="wrapper">
+    <div class="header">
+        <div>
+            <h2 style="margin:0; font-size:20px;">DevSecOps Pipeline Dashboard</h2>
+            <small style="color:#94a3b8;">Signed in as <strong style="color:#f8fafc;">{{ username }}</strong> 
+                <span class="badge {{ 'badge-admin' if role == 'admin' else 'badge-user' }}">{{ role }}</span>
+            </small>
+        </div>
+        <a href="/logout" class="logout-btn">Logout</a>
+    </div>
+
+    <!-- Tool 1: Static Code Security Check -->
+    <div class="card">
+        <h3>1. Static Code Security Check</h3>
+        <p style="color:#94a3b8; font-size:14px;">Inspect Python snippets for unsafe dynamic execution (<code>eval()</code>, <code>exec()</code>):</p>
+        <textarea id="secCode" placeholder="print('Hello DevSecOps')"></textarea>
+        <button onclick="checkCode()">Validate Code</button>
+        <div id="result"></div>
+    </div>
+
+    <!-- Tool 2: Interactive Pytest Runner -->
+    <div class="card">
+        <h3>2. Interactive Pytest Runner</h3>
+        <label><strong>Application Code (user_code.py):</strong></label>
+        <textarea id="appCode">def add(a, b):
+    return a + b</textarea>
+
+        <label><strong>Pytest Unit Tests (test_user_code.py):</strong></label>
+        <textarea id="testCode">def test_add_positive():
+    assert add(2, 3) == 5
+
+def test_add_negative():
+    assert add(-1, -1) == -2</textarea>
+
+        <button onclick="runPytest()">Run Pytest Suite</button>
+        <pre id="pytestOutput" style="display:none;"></pre>
+    </div>
+
+    <!-- Tool 3: Administrator-Only Security Audit Logs -->
+    {% if role == 'admin' %}
+    <div class="card admin-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0;">3. Administrator Security Audit Logs (SQLite)</h3>
+            <button onclick="clearLogs()" style="background:#f59e0b; color:#0f172a;">Clear Logs</button>
+        </div>
+        <p style="color:#94a3b8; font-size:14px;">Live audit trail of registrations, logins, blocked code snippets, and Pytest runs:</p>
+        <table>
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>User</th>
+                    <th>Action</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in logs %}
+                <tr>
+                    <td>{{ log.timestamp }}</td>
+                    <td><strong>{{ log.user }}</strong></td>
+                    <td>{{ log.action }}</td>
+                    <td style="color:#38bdf8;"><strong>{{ log.status }}</strong></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" style="color:#64748b;">No audit events recorded yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+    async function checkCode() {
+        const code = document.getElementById("secCode").value;
+        const res = await fetch("/api/validate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code })
+        });
+        const data = await res.json();
+        const out = document.getElementById("result");
+        out.style.color = data.secure ? "#4ade80" : "#f87171";
+        out.innerText = data.message || data.issue;
+    }
+
+    async function runPytest() {
+        const code = document.getElementById("appCode").value;
+        const test_code = document.getElementById("testCode").value;
+        const out = document.getElementById("pytestOutput");
+
+        out.style.display = "block";
+        out.className = "";
+        out.innerText = "Running pytest...";
+
+        const res = await fetch("/api/run-pytest", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code, test_code })
+        });
+        const data = await res.json();
+        out.className = data.passed ? "pass" : "fail";
+        out.innerText = data.output;
+    }
+
+    async function clearLogs() {
+        await fetch("/api/admin/clear-logs", { method: "POST" });
+        location.reload();
+    }
+</script>
+</body>
+</html>
