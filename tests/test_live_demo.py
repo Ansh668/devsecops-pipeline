@@ -1,2 +1,4 @@
-def test_fixed_logic():
-    assert 2 + 2 == 4
+from app.live_demo import greet
+
+def test_greet():
+    assert greet("Sir") == "Hello, Sir! DevSecOps pipeline is live."
